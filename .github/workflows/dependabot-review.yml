@@ -216,7 +216,7 @@ jobs:
             exit 1
           fi
 
-      - uses: anthropics/claude-code-action@5eb090f3c3afd701a0672cd32981197ca27688f6 # v1.0.253
+      - uses: anthropics/claude-code-action@cc98b3ae241b0fcfb6a42a2690751afffecb4452 # v1.0.278
         id: claude
         if: steps.pr.outputs.skip != 'true'
         with:
