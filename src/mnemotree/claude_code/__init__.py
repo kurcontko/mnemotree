@@ -95,7 +95,7 @@ def recall(
     local_query: bool,
 ) -> str:
     base = memory.search or memory.engine.default_options()
-    limit = min(RECALL_LIMIT, base.limit)
+    limit = RECALL_LIMIT if base.limit is None else min(RECALL_LIMIT, base.limit)
     options = SearchOptions.model_validate(
         {
             **base.model_dump(),
