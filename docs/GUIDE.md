@@ -375,7 +375,9 @@ FTS5 uses sanitized OR query terms and BM25, with statistics from that namespace
 table, so one namespace's writes cannot change another's ranking; dense search uses
 exact cosine distance
 over every eligible row in sqlite-vec. The union is fused with weighted RRF,
-optionally reranked, then packed. `candidate_limit` sets the depth of each channel;
+optionally reranked, then packed. `lexical_weight` and `dense_weight` (default 1.0 each)
+set the hybrid ratio, for example 0.3 and 0.7, and `rrf_k` how steeply rank counts.
+`candidate_limit` sets the depth of each channel;
 `limit` sets how much evidence is returned. Search is read-only: it updates no
 importance or access counters.
 
