@@ -23,7 +23,7 @@ from ..core.models import (
 )
 from ..errors import ConfigurationError, IngestConflict, ProviderError
 from .atom_store import AtomStore
-from .lexical import create_fts, fts_table, index_text, match_expression
+from .lexical import DEFAULT_QUERY_TERMS, create_fts, fts_table, index_text, match_expression
 from .schema import CHUNK_FTS, configure, connect, create_tables, stored_embedding_spec
 from .selection import ALL_ROWS, RowFilter
 from .vectors import vector_blob
@@ -356,9 +356,10 @@ class SQLiteEvidenceStore:
         *,
         options: Sequence[str] | None = None,
         rows: RowFilter = ALL_ROWS,
+        max_terms: int = DEFAULT_QUERY_TERMS,
     ) -> list[tuple[Chunk, float]]:
         scope(namespace)
-        match = match_expression(query, options=options)
+        match = match_expression(query, options=options, max_terms=max_terms)
         if match is None:
             return []
         table = fts_table(CHUNK_FTS, namespace)

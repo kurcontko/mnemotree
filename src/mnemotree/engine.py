@@ -468,7 +468,12 @@ class EvidenceEngine:
             return channels
         if options.mode in ("lexical", "hybrid"):
             channels["lexical"] = self.store.lexical(
-                namespace, plan.text, limit, options=plan.options, rows=rows
+                namespace,
+                plan.text,
+                limit,
+                options=plan.options,
+                rows=rows,
+                max_terms=options.lexical_terms,
             )
         if plan.vector is not None:
             channels["dense"] = self.store.dense(namespace, plan.vector, limit, rows=rows)
@@ -487,7 +492,12 @@ class EvidenceEngine:
         found = {}
         if options.mode in ("lexical", "hybrid"):
             found["atom_lexical"] = self.store.atoms.lexical(
-                namespace, plan.text, limit, options=plan.options, rows=atom_rows
+                namespace,
+                plan.text,
+                limit,
+                options=plan.options,
+                rows=atom_rows,
+                max_terms=options.lexical_terms,
             )
         if plan.vector is not None:
             assert self.store.embedding_spec is not None

@@ -377,7 +377,8 @@ exact cosine distance
 over every eligible row in sqlite-vec. The union is fused with weighted RRF,
 optionally reranked, then packed. `lexical_weight` and `dense_weight` (default 1.0 each)
 set the hybrid ratio, for example 0.3 and 0.7, and `rrf_k` how steeply rank counts.
-`candidate_limit` sets the depth of each channel;
+`lexical_terms` (default 64, at most 1024) is how many distinct query terms keyword
+search uses; raise it for long questions. `candidate_limit` sets the depth of each channel;
 `limit` sets how much evidence is returned. Search is read-only: it updates no
 importance or access counters.
 

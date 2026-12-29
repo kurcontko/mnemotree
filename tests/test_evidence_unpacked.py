@@ -1,9 +1,11 @@
-"""Uncapped and unpacked results."""
+"""Uncapped and unpacked results, and the configurable keyword term limit."""
 
 import pytest
 
 from mnemotree import EvidenceEngine, Message, SearchOptions
 from mnemotree.core.models import SearchOptions as Options
+from mnemotree.storage.lexical import DEFAULT_QUERY_TERMS, MAX_QUERY_TERMS
+from test_evidence_atoms import Embedder, Extractor, ingest
 
 
 async def filled(path, count=150):
@@ -57,3 +59,25 @@ def test_option_validation():
         Options(deep_candidate_limit=5)
     with pytest.raises(ValueError, match="merge_blocks"):
         Options(packing=False, merge_blocks=True)
+    for terms in (0, MAX_QUERY_TERMS + 1):
+        with pytest.raises(ValueError):
+            Options(lexical_terms=terms)
+    assert Options().lexical_terms == DEFAULT_QUERY_TERMS
+    assert Options(lexical_terms=MAX_QUERY_TERMS).lexical_terms == MAX_QUERY_TERMS
+
+
+async def test_term_limit_reaches_raw_and_atom_search(tmp_path):
+    # The one matching word sits mid-query, where the default limit drops it. FTS5 also
+    # has to accept an expression at the hard maximum.
+    def around(word):
+        return " ".join([f"a{i}" for i in range(500)] + [word] + [f"b{i}" for i in range(500)])
+
+    with EvidenceEngine(tmp_path / "m.db", extractor=Extractor(), embedder=Embedder()) as memory:
+        await ingest(memory)
+        for representation, word in (("raw", "doctor"), ("atoms", "physician")):
+            for terms, found in ((DEFAULT_QUERY_TERMS, False), (MAX_QUERY_TERMS, True)):
+                options = SearchOptions(
+                    mode="lexical", representation=representation, lexical_terms=terms
+                )
+                result = await memory.search("u", around(word), options=options)
+                assert bool(result.evidence) is found, (representation, terms)

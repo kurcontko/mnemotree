@@ -236,6 +236,9 @@ class SearchOptions(Record):
     rrf_k: int = Field(default=60, ge=1)
     lexical_weight: float = Field(default=1.0, gt=0, allow_inf_nan=False)
     dense_weight: float = Field(default=1.0, gt=0, allow_inf_nan=False)
+    # Distinct query terms the keyword channels search for. Longer queries keep terms
+    # from both ends of the question and of each option; raise it for long ones.
+    lexical_terms: int = Field(default=64, ge=1, le=1024)
     # Keep at most this many fused candidates per source message: long assistant
     # turns otherwise occupy several candidate slots and several returned items.
     chunks_per_source: int | None = Field(default=None, ge=1)
