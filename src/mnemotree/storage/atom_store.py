@@ -9,7 +9,7 @@ from typing import Any
 
 from ..core.models import Atom, Chunk, scope
 from ..errors import ConfigurationError
-from .lexical import create_fts, fts_table, index_text, match_expression
+from .lexical import DEFAULT_QUERY_TERMS, create_fts, fts_table, index_text, match_expression
 from .selection import ALL_ROWS, RowFilter
 
 SCHEMA = """
@@ -99,9 +99,10 @@ class AtomStore:
         *,
         options: Sequence[str] | None = None,
         rows: RowFilter = ALL_ROWS,
+        max_terms: int = DEFAULT_QUERY_TERMS,
     ) -> list[tuple[Atom, float]]:
         scope(namespace)
-        match = match_expression(query, options=options)
+        match = match_expression(query, options=options, max_terms=max_terms)
         if match is None:
             return []
         if not self.db.execute(

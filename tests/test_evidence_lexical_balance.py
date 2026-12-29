@@ -75,4 +75,4 @@ def test_cjk_option_tail_is_searchable() -> None:
 
 
 def test_hard_maximum_even_when_caller_requests_more() -> None:
-    assert len(terms(" ".join(f"term{i}" for i in range(100)), max_terms=200)) == 64
+    assert len(terms(" ".join(f"term{i}" for i in range(2000)), max_terms=5000)) == 1024

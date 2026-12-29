@@ -154,6 +154,12 @@ STOPWORDS = frozenset(
 )
 
 
+# Distinct terms in one keyword query. More terms cost search time roughly in
+# proportion, so callers choose within a hard maximum.
+DEFAULT_QUERY_TERMS = 64
+MAX_QUERY_TERMS = 1024
+
+
 def tokens(text: str) -> list[str]:
     result: list[str] = []
     for word in _WORD.findall(text):
@@ -187,7 +193,7 @@ def create_fts(table: str) -> str:
 
 
 def match_expression(
-    query: str, *, max_terms: int = 64, options: Sequence[str] | None = None
+    query: str, *, max_terms: int = DEFAULT_QUERY_TERMS, options: Sequence[str] | None = None
 ) -> str | None:
     """OR of distinct terms, balancing long queries and explicit answer options.
 
@@ -196,7 +202,7 @@ def match_expression(
     and tail. Explicit option boundaries come from the caller, never heuristics.
     Short queries retain their original term order and stopword-only fallback.
     """
-    limit = min(64, max(0, max_terms))
+    limit = min(MAX_QUERY_TERMS, max(0, max_terms))
     parts = [query, *(options or ())]
     raw = [list(dict.fromkeys(term.lower() for term in tokens(part))) for part in parts]
     lanes = [[term for term in lane if term not in STOPWORDS] for lane in raw]
