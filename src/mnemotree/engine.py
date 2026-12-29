@@ -29,7 +29,7 @@ from .core.models import (
     identifier,
     scope,
 )
-from .core.protocols import Embedder, Extractor, Reranker, TokenCounter
+from .core.protocols import Chunker, Embedder, EmbeddingText, Extractor, Reranker, TokenCounter
 from .errors import ConfigurationError, InvalidInput, ProviderError
 from .ingest.atoms import extract_atoms
 from .ingest.chunking import chunk_source
@@ -171,7 +171,15 @@ class EvidenceEngine:
         chunk_overlap: int = 200,
         extractor: Extractor | None = None,
         extraction_batch_chars: int = 12000,
+        chunker: Chunker | None = None,
+        embedding_text: EmbeddingText | None = None,
     ) -> None:
+        """``chunker`` replaces the fixed character split set by ``chunk_size`` and
+        ``chunk_overlap``. ``embedding_text`` gives the text embedded for a chunk, such as
+        the chunk under its document's title; stored text, keyword search and evidence keep
+        the original. Neither is recorded in the database, so use the same ones for every
+        write, and name ``embedding_text`` in the embedder's ``revision``.
+        """
         if chunk_size < 1 or not 0 <= chunk_overlap < chunk_size:
             raise ConfigurationError("require chunk_size > chunk_overlap >= 0")
         if not 1 <= extraction_batch_chars <= 100000:
@@ -182,6 +190,7 @@ class EvidenceEngine:
         self.reranker = reranker
         self.counter = token_counter if token_counter is not None else TiktokenCounter()
         self.chunk_size, self.chunk_overlap = chunk_size, chunk_overlap
+        self.chunker, self.embedding_text = chunker, embedding_text
         self.store = SQLiteEvidenceStore(
             path,
             embedding_spec=embedder.spec if embedder else None,
@@ -230,7 +239,11 @@ class EvidenceEngine:
             chunk
             for source in sources
             for chunk in chunk_source(
-                source.id, source.content, size=self.chunk_size, overlap=self.chunk_overlap
+                source.id,
+                source.content,
+                size=self.chunk_size,
+                overlap=self.chunk_overlap,
+                chunker=self.chunker,
             )
         ]
         # Network/provider work is outside the write transaction. A failure leaves
@@ -256,6 +269,12 @@ class EvidenceEngine:
             ),
         )
 
+    def _embedding_texts(self, sources: Sequence[Source], chunks: Sequence[Chunk]) -> list[str]:
+        if self.embedding_text is None:
+            return [chunk.text for chunk in chunks]
+        by_id = {source.id: source for source in sources}
+        return [self.embedding_text(by_id[chunk.source_id], chunk) for chunk in chunks]
+
     async def _embed_and_extract(
         self, sources: Sequence[Source], chunks: Sequence[Chunk]
     ) -> tuple[Sequence[Sequence[float]] | None, list[Atom]]:
@@ -265,7 +284,7 @@ class EvidenceEngine:
         try:
             async with asyncio.TaskGroup() as group:
                 if self.embedder is not None:
-                    texts = [chunk.text for chunk in chunks]
+                    texts = self._embedding_texts(sources, chunks)
                     embedding = group.create_task(self.embedder.embed_documents(texts))
                 if self.extractor is not None:
                     extraction = group.create_task(self._extract(self.extractor, sources))

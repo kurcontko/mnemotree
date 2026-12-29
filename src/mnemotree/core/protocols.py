@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Protocol
 
-from .models import AtomDraft, EmbeddingSpec, ExtractorSpec, Passage
+from .models import AtomDraft, Chunk, EmbeddingSpec, ExtractorSpec, Passage, Source
+
+# Returns the (start, end) character spans of a text to index, in order.
+Chunker = Callable[[str], Sequence[tuple[int, int]]]
+# Returns the text to embed for a chunk of a source.
+EmbeddingText = Callable[[Source, Chunk], str]
 
 
 class Embedder(Protocol):
