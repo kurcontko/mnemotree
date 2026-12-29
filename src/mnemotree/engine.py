@@ -339,18 +339,25 @@ class EvidenceEngine:
             to_evidence(c, retrieval.windows[c.chunk.id], (), with_position=with_position)
             for c in retrieval.overflow
         ]
-        with watch.stage("packing"):
-            packed = await asyncio.to_thread(
-                pack,
-                evidence,
-                self.counter,
-                budget=options.token_budget,
-                limit=options.limit,
-                overflow=overflow,
-                exclude_spans=exclude_spans,
-                # Anchors whose neighbor windows would touch share one item.
-                merge_reach=1 + 2 * options.neighbor_messages if options.merge_blocks else None,
-                order_key=chronological if options.order == "time" else None,
+        order_key = chronological if options.order == "time" else None
+        if options.packing:
+            with watch.stage("packing"):
+                packed = await asyncio.to_thread(
+                    pack,
+                    evidence,
+                    self.counter,
+                    budget=options.token_budget,
+                    limit=options.limit,
+                    overflow=overflow,
+                    exclude_spans=exclude_spans,
+                    # Anchors whose neighbor windows would touch share one item.
+                    merge_reach=1 + 2 * options.neighbor_messages if options.merge_blocks else None,
+                    order_key=order_key,
+                )
+        else:
+            ranked = evidence[: options.limit]
+            packed = Packed(
+                tuple(sorted(ranked, key=order_key) if order_key else ranked), "", 0, ()
             )
         trace = self._trace(options, plan, retrieval, candidates, packed, policy)
         return SearchResult(
@@ -580,7 +587,11 @@ class EvidenceEngine:
             ),
             channel_counts={channel: len(items) for channel, items in retrieval.channels.items()},
             packed_tokens=packed.tokens,
-            evidence_tokens=sum(self.counter.count(entry.render()) for entry in packed.evidence),
+            evidence_tokens=(
+                sum(self.counter.count(entry.render()) for entry in packed.evidence)
+                if options.packing
+                else 0
+            ),
             tokenizer=self.counter.signature,
             omitted_ids=packed.omitted_ids,
             timings_ms={},

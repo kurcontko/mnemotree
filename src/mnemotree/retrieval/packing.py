@@ -48,8 +48,8 @@ def pack(
     evidence: Sequence[Evidence],
     counter: TokenCounter,
     *,
-    budget: int,
-    limit: int,
+    budget: int | None,
+    limit: int | None,
     merge_reach: int | None = None,
     overflow: Sequence[Evidence] = (),
     exclude_spans: Sequence[SourceSpan] = (),
@@ -62,7 +62,7 @@ def pack(
     left unused, so a long single-message history is not cut to one chunk.
 
     Both the joined context (including separators) and the sum of separately
-    rendered blocks must fit the budget. ``order_key`` sets presentation order
+    rendered blocks must fit the budget; None lifts it, and likewise ``limit``. ``order_key`` sets presentation order
     before counting; selection still follows relevance. With ``merge_reach``, an
     anchor within that many messages of a selected anchor in the same session
     joins its item instead of using another slot of ``limit``.
@@ -92,6 +92,8 @@ def pack(
         return texts, tokens
 
     def fits(items: Sequence[Evidence]) -> bool:
+        if budget is None:
+            return True
         texts, evidence_tokens = render(items)
         return evidence_tokens <= budget and counter.count("\n\n".join(texts)) <= budget
 
@@ -118,7 +120,7 @@ def pack(
                 omitted.append(item.id)
                 continue
             touching = [index for index, block in enumerate(selected) if touches(block, item)]
-            if not touching and len(selected) >= limit:
+            if not touching and limit is not None and len(selected) >= limit:
                 omitted.append(item.id)
                 continue
             if touching:

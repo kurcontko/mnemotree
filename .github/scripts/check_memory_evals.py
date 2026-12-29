@@ -135,7 +135,10 @@ def inspect_recall(
 ) -> dict[str, Any]:
     require(recall.trace.mode == "hybrid", "Hybrid retrieval silently changed mode")
     require(recall.trace.channel_counts.get("dense", 0) > 0, "Dense retrieval did not run")
-    require(len(recall.evidence) <= options.limit, "Returned item limit exceeded")
+    require(
+        options.limit is None or len(recall.evidence) <= options.limit,
+        "Returned item limit exceeded",
+    )
     require(
         recall.context == "\n\n".join(item.render() for item in recall.evidence),
         "Packed context differs from rendered evidence",
@@ -144,8 +147,9 @@ def inspect_recall(
     evidence_tokens = sum(counter.count(item.render()) for item in recall.evidence)
     require(tokens == recall.trace.packed_tokens, "Packed token accounting differs")
     require(evidence_tokens == recall.trace.evidence_tokens, "Evidence token accounting differs")
-    require(tokens <= options.token_budget, "Packed token budget exceeded")
-    require(evidence_tokens <= options.token_budget, "Evidence token budget exceeded")
+    budget = options.token_budget
+    require(budget is None or tokens <= budget, "Packed token budget exceeded")
+    require(budget is None or evidence_tokens <= budget, "Evidence token budget exceeded")
     packed = set()
     for item in recall.evidence:
         for member in item.members():

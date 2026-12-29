@@ -217,9 +217,14 @@ class SearchOptions(Record):
     representation: Literal["raw", "atoms", "combined"] = "raw"
     atom_weight: float = Field(default=1.0, gt=0, allow_inf_nan=False)
     mode: Literal["lexical", "dense", "hybrid"] = "hybrid"
-    limit: int = Field(default=10, ge=1, le=100)
+    # None returns every candidate that fits the budget.
+    limit: int | None = Field(default=10, ge=1, le=100)
     candidate_limit: int = Field(default=100, ge=1, le=2000)
-    token_budget: int = Field(default=8000, ge=0, le=MAX_TOKEN_BUDGET)
+    # None packs without a token limit.
+    token_budget: int | None = Field(default=8000, ge=0, le=MAX_TOKEN_BUDGET)
+    # False returns the ranked candidates as they are, up to limit: no budget, duplicate
+    # removal, context string or token counts. For callers that need the ranking itself.
+    packing: bool = True
     neighbor_chunks: int = Field(default=0, ge=0, le=2)
     neighbor_messages: int = Field(default=0, ge=0, le=2)
     neighbor_chars: int = Field(default=1200, ge=1, le=12000)
@@ -256,9 +261,13 @@ class SearchOptions(Record):
 
     @model_validator(mode="after")
     def enough_candidates(self) -> SearchOptions:
-        if self.candidate_limit < self.limit:
+        if not self.packing and self.merge_blocks:
+            raise ValueError("merge_blocks requires packing")
+        if self.limit is None:
+            pass  # every candidate, however deep the pool
+        elif self.candidate_limit < self.limit:
             raise ValueError("candidate_limit must be at least limit")
-        if self.deep_candidate_limit is not None and self.deep_candidate_limit < self.limit:
+        elif self.deep_candidate_limit is not None and self.deep_candidate_limit < self.limit:
             raise ValueError("deep_candidate_limit must be at least limit")
         if self.role_boost is not None and self.role_first is None:
             raise ValueError("role_boost requires role_first")

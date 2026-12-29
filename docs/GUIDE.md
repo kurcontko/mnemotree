@@ -386,7 +386,9 @@ skips fully contained duplicate spans and evidence that does not fit, then conti
 down the ranking. `trace.packed_tokens` counts the exact `context` string, including
 blank-line separators, using the selected tokenizer. `trace.evidence_tokens` is
 the sum of separately rendered blocks, as delivered by the AML service. Both counts
-must fit `token_budget`. JSON framing, source records and trace metadata are outside
+must fit `token_budget`. Set `token_budget` or `limit` to null (`None` in Python) to lift
+that cap. With `packing: false`, search skips this step and returns the ranked candidates
+up to `limit`, with an empty `context` and zero token counts. JSON framing, source records and trace metadata are outside
 that evidence budget. Partially overlapping spans can still repeat text.
 
 Context is a plain transcript, for example `user: I grow orchids.` A timestamped
