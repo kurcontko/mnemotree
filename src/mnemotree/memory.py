@@ -23,7 +23,7 @@ from .core.models import (
     digest,
     scope,
 )
-from .core.protocols import Embedder, Reranker, TokenCounter
+from .core.protocols import Chunker, Embedder, EmbeddingText, Reranker, TokenCounter
 from .engine import EvidenceEngine
 
 
@@ -76,6 +76,8 @@ class Memory:
         token_counter: TokenCounter | None = None,
         chunk_size: int = 1200,
         chunk_overlap: int = 200,
+        chunker: Chunker | None = None,
+        embedding_text: EmbeddingText | None = None,
         search: SearchOptions | None = None,
     ) -> None:
         self.namespace = scope(namespace)
@@ -87,6 +89,8 @@ class Memory:
             token_counter=token_counter,
             chunk_size=chunk_size,
             chunk_overlap=chunk_overlap,
+            chunker=chunker,
+            embedding_text=embedding_text,
         )
 
     @classmethod

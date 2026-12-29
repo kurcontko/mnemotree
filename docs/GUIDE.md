@@ -370,7 +370,12 @@ source. This is logical deletion, not secure erasure from SQLite files, WAL or
 backups.
 
 **Retrieval.** Chunks are fixed character spans within one message, with
-configurable overlap. The namespace filter runs before each channel's candidate cap.
+configurable overlap. Python callers can pass `chunker`, a function returning the
+`(start, end)` spans to index (`mnemotree.ingest.chunking.sentence_spans` ends chunks at
+sentences), and `embedding_text`, which gives the text embedded for a chunk, for example
+under its document's title. Stored text, keyword search and evidence keep the original.
+Neither is recorded in the database: use the same ones for every write, and change the
+embedder's `revision` along with `embedding_text`. The namespace filter runs before each channel's candidate cap.
 FTS5 uses sanitized OR query terms and BM25, with statistics from that namespace's own
 table, so one namespace's writes cannot change another's ranking; dense search uses
 exact cosine distance
